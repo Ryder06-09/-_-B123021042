@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Helical Spring Fatigue Calculator with Zimmerli Data</title>
+  <style>
+    :root{
+      --page:#ece7da;
+      --page-2:#e7e1d1;
+      --card:#f7f4ec;
+      --card-soft:#fbfaf6;
+      --ink:#1f2431;
+      --muted:#6d7380;
+      --border:#ddd6c8;
+      --shadow:0 14px 32px rgba(61,48,29,.06);
+      --teal:#356a70;
+      --teal-2:#2d5c72;
+      --orange:#c66d25;
+      --orange-2:#b35f1d;
+      --line:#2f7472;
+      --safe:rgba(69,121,116,.15);
+      --grid:rgba(0,0,0,.07);
+      --radius-xl:34px;
+      --radius-lg:28px;
+      --radius-md:22px;
+      --radius-sm:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      color:var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(255,255,255,.34), transparent 30%),
+        linear-gradient(180deg,var(--page),var(--page-2));
+      font-family:"Inter","Segoe UI",Arial,sans-serif;
+      -webkit-font-smoothing:antialiased;
+      text-rendering:optimizeLegibility;
+    }
+    .container{
+      width:min(95%, 1880px);
+      margin:22px auto 30px;
+    }
+    .grid-top{
+      display:grid;
+      grid-template-columns:1.8fr 1fr;
+      gap:24px;
+      margin-bottom:24px;
+    }
+    .grid-main{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:24px;
+      margin-bottom:24px;
+    }
+    .card{
+      background:linear-gradient(180deg,var(--card),#f5f1e8);
+      border:1px solid var(--border);
+      border-radius:var(--radius-xl);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .hero{
+      padding:54px 54px 42px;
+      min-height:440px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      position:relative;
+    }
+    .hero::after{
+      content:"";
+      position:absolute;
+      right:-70px;
+      bottom:-70px;
+      width:220px;
+      height:220px;
+      border-radius:50%;
+      background:radial-gradient(circle, rgba(198,109,37,.08), transparent 70%);
+      pointer-events:none;
+    }
+    .eyebrow{
+      font-size:20px;
+      letter-spacing:.1em;
+      color:#7d4217;
+      font-weight:800;
+      text-transform:uppercase;
+      margin-bottom:18px;
+    }
+    h1,h2,h3{
+      margin:0;
+      color:#1d2433;
+      font-family:Georgia,"Times New Roman",serif;
+      letter-spacing:-.03em;
+    }
+    .hero h1{
+      font-size:clamp(62px,5.8vw,92px);
+      line-height:.94;
+      margin-bottom:24px;
+      max-width:960px;
+    }
+    .hero p{
+      margin:0;
+      max-width:1040px;
+      font-size:25px;
+      line-height:1.65;
+      color:#69707d;
+    }
+    .student-box{
+      margin-top:26px;
+      display:inline-flex;
+      flex-wrap:wrap;
+      gap:14px 18px;
+      align-items:center;
+      padding:14px 18px;
+      border-radius:20px;
+      background:rgba(255,255,255,.55);
+      border:1px solid rgba(201,192,172,.7);
+      backdrop-filter: blur(2px);
+      width:fit-content;
+      box-shadow:0 8px 20px rgba(0,0,0,.03);
+    }
+    .student-title{
+      font-size:14px;
+      font-weight:800;
+      color:#7d4217;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+    }
+    .student-item{
+      font-size:18px;
+      color:#4e5663;
+    }
+    .student-item strong{
+      color:#1f2431;
+      font-weight:800;
+      margin-left:6px;
+    }
+    .model{
+      min-height:440px;
+      padding:40px 42px;
+      background:linear-gradient(180deg,var(--teal),var(--teal-2));
+      color:#fff;
+      position:relative;
+    }
+    .model::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,0));
+      pointer-events:none;
+    }
+    .model h2{
+      color:#fff;
+      font-size:56px;
+      margin-bottom:26px;
+      position:relative;
+      z-index:1;
+    }
+    .formula{
+      position:relative;
+      z-index:1;
+      font-family:Georgia,"Times New Roman",serif;
+      font-size:36px;
+      line-height:1.92;
+      color:rgba(255,255,255,.97);
+    }
+    .section{
+      padding:30px;
+      min-height:720px;
+    }
+    .section h2{
+      font-size:60px;
+      margin-bottom:6px;
+    }
+    .fields{
+      margin-top:20px;
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:22px 20px;
+    }
+    .field label{
+      display:block;
+      font-size:19px;
+      color:#6a717d;
+      margin:0 0 10px;
+      font-weight:500;
+    }
+    .field input,.field select{
+      width:100%;
+      height:68px;
+      border-radius:20px;
+      border:1px solid #d8d4cb;
+      background:linear-gradient(180deg,#fbfbfb,#f8f7f3);
+      padding:0 22px;
+      font-size:22px;
+      color:#1f2937;
+      outline:none;
+      transition:.2s ease;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.5);
+      appearance:none;
+    }
+    .field input:focus,.field select:focus{
+      border-color:#c79a71;
+      box-shadow:0 0 0 4px rgba(198,109,37,.08);
+    }
+    .field select{
+      background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="%236b7280" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>');
+      background-repeat:no-repeat;
+      background-position:right 18px center;
+      padding-right:54px;
+    }
+    .actions{
+      margin-top:28px;
+      display:flex;
+      align-items:center;
+      gap:18px;
+      flex-wrap:wrap;
+    }
+    .btn{
+      border:none;
+      height:72px;
+      min-width:184px;
+      padding:0 28px;
+      border-radius:999px;
+      font-size:24px;
+      font-weight:800;
+      color:#fff;
+      cursor:pointer;
+      background:linear-gradient(180deg,#d7843f,var(--orange-2));
+      box-shadow:0 10px 22px rgba(198,109,37,.18);
+      transition:transform .15s ease, box-shadow .15s ease;
+    }
+    .btn:hover{
+      transform:translateY(-1px);
+      box-shadow:0 14px 28px rgba(198,109,37,.22);
+    }
+    .status{
+      font-size:20px;
+      font-weight:700;
+      color:#7d4217;
+      background:rgba(255,255,255,.45);
+      padding:10px 16px;
+      border-radius:14px;
+      border:1px solid rgba(201,192,172,.7);
+    }
+    .error{
+      min-height:24px;
+      margin-top:12px;
+      color:#b91c1c;
+      font-size:18px;
+      font-weight:700;
+    }
+    .results-grid{
+      margin-top:20px;
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:22px;
+    }
+    .stat{
+      min-height:152px;
+      background:linear-gradient(180deg,var(--card-soft),#f8f6f1);
+      border:1px solid #ddd7ca;
+      border-radius:28px;
+      padding:26px 26px 20px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      box-shadow:0 8px 18px rgba(0,0,0,.02);
+    }
+    .stat .label{
+      font-size:20px;
+      color:#6a717d;
+      line-height:1.25;
+    }
+    .stat .value{
+      font-size:39px;
+      font-weight:900;
+      line-height:1.08;
+      color:#1d2433;
+      word-break:break-word;
+    }
+    .divider{
+      height:1px;
+      background:#ddd7ca;
+      margin:30px 0 18px;
+    }
+    .subhead{
+      font-size:40px;
+      margin-bottom:12px;
+      font-family:Georgia,"Times New Roman",serif;
+      font-weight:700;
+    }
+    .info p{
+      margin:0 0 12px;
+      font-size:22px;
+      line-height:1.56;
+      color:#69707d;
+    }
+    .wide-card{
+      background:linear-gradient(180deg,var(--card),#f4f0e7);
+      border:1px solid var(--border);
+      border-radius:var(--radius-xl);
+      box-shadow:var(--shadow);
+      padding:30px 34px 20px;
+      margin-bottom:24px;
+    }
+    .header-row{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:20px;
+      margin-bottom:16px;
+      flex-wrap:wrap;
+    }
+    .header-row h2{
+      font-size:60px;
+      margin-bottom:8px;
+    }
+    .subtitle{
+      font-size:22px;
+      line-height:1.45;
+      color:#69707d;
+    }
+    .legend{
+      display:flex;
+      align-items:center;
+      gap:14px;
+      color:#69707d;
+      font-size:22px;
+      white-space:nowrap;
+      padding-top:10px;
+    }
+    .legend-line{
+      width:64px;
+      height:14px;
+      border-radius:999px;
+      background:var(--line);
+      box-shadow:0 2px 6px rgba(0,0,0,.08);
+    }
+    .legend-line.orange{
+      background:linear-gradient(90deg,var(--orange-2),var(--orange));
+    }
+    .chart-shell{
+      padding:18px 18px 8px;
+      border-radius:30px;
+      border:1px solid #ddd7ca;
+      background:linear-gradient(180deg,#f9f8f4,#f5f2eb);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.6);
+    }
+    svg{
+      width:100%;
+      height:540px;
+      display:block;
+      overflow:visible;
+    }
+    .axis-label{
+      font-size:18px;
+      fill:#4b5563;
+    }
+    .tick{
+      font-size:16px;
+      fill:#6b7280;
+    }
+    .chart-title{
+      font-size:18px;
+      fill:#4b5563;
+      font-weight:700;
+    }
+
+    @media (max-width: 1450px){
+      .grid-top,.grid-main{grid-template-columns:1fr}
+      .hero,.model,.section{min-height:auto}
+      .hero h1,.section h2,.header-row h2{font-size:54px}
+      .model h2{font-size:44px}
+      .formula{font-size:28px}
+    }
+    @media (max-width: 920px){
+      .container{width:min(97%,1880px)}
+      .hero,.model,.section,.wide-card{padding:22px}
+      .fields,.results-grid{grid-template-columns:1fr}
+      .hero h1,.section h2,.header-row h2{font-size:42px}
+      .hero p,.subtitle,.info p,.legend{font-size:18px}
+      .eyebrow{font-size:16px}
+      .formula{font-size:24px;white-space:normal}
+      .student-item{font-size:16px}
+      .stat .value{font-size:32px}
+      svg{height:380px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="grid-top">
+      <div class="card hero">
+        <div>
+          <div class="eyebrow">SPRING'S EDUCATION</div>
+          <h1>Helical spring<br>fatigue<br>calculator with<br>Zimmerli data</h1>
+        </div>
+        <div>
+          <p>
+            Enter spring geometry, cyclic force, and tensile strength in SI or English
+            units to calculate the shear endurance limit, mean shear stress, and
+            alternating shear stress for a helical spring.
+          </p>
+          <div class="student-box">
+            <span class="student-title">Student Info</span>
+            <span class="student-item">姓名:<strong>王硯澤</strong></span>
+            <span class="student-item">學號:<strong>B123021042</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card model">
+        <h2>Model used</h2>
+        <div class="formula">
+          K<sub>B</sub> = (4C + 2) / (4C - 3)<br>
+          &tau; = K<sub>B</sub>(8FD / &pi;d<sup>3</sup>)<br>
+          S<sub>su</sub> = 0.67 S<sub>ut</sub><br>
+          S<sub>se</sub> = S<sub>sa</sub> / (1 - S<sub>sm</sub>/S<sub>su</sub>)
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-main">
+      <div class="card section">
+        <h2>Inputs</h2>
+        <div class="fields">
+          <div class="field">
+            <label for="unitSystem">Unit system</label>
+            <select id="unitSystem">
+              <option value="metric">SI</option>
+              <option value="imperial">English</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="surface">Surface condition</label>
+            <select id="surface">
+              <option value="unpeened">Unpeened</option>
+              <option value="peened">Shot peened</option>
+            </select>
+          </div>
+          <div class="field">
+            <label id="labeld" for="d">Wire diameter, d (mm)</label>
+            <input id="d" type="number" step="any" value="8">
+          </div>
+          <div class="field">
+            <label id="labelD" for="D">Mean coil diameter, D (mm)</label>
+            <input id="D" type="number" step="any" value="64">
+          </div>
+          <div class="field">
+            <label id="labelFmin" for="Fmin">Minimum force, Fmin (N)</label>
+            <input id="Fmin" type="number" step="any" value="150">
+          </div>
+          <div class="field">
+            <label id="labelFmax" for="Fmax">Maximum force, Fmax (N)</label>
+            <input id="Fmax" type="number" step="any" value="450">
+          </div>
+          <div class="field">
+            <label id="labelSut" for="Sut">Ultimate tensile strength, Sut (MPa)</label>
+            <input id="Sut" type="number" step="any" value="1650">
+          </div>
+          <div class="field">
+            <label for="cycles">Cycles to display</label>
+            <input id="cycles" type="number" step="1" min="1" value="2">
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="calculateBtn">Calculate</button>
+          <div class="status" id="statusText">Calculation completed.</div>
+        </div>
+        <div class="error" id="errorText"></div>
+      </div>
+
+      <div class="card section">
+        <h2>Results</h2>
+        <div class="results-grid">
+          <div class="stat"><div class="label">Spring index</div><div class="value" id="springIndex">-</div></div>
+          <div class="stat"><div class="label">Bergstrasser factor</div><div class="value" id="bergFactor">-</div></div>
+          <div class="stat"><div class="label">Shear endurance limit</div><div class="value" id="SseVal">-</div></div>
+          <div class="stat"><div class="label">Mean shear stress</div><div class="value" id="tauMVal">-</div></div>
+          <div class="stat"><div class="label">Alternating shear stress</div><div class="value" id="tauAVal">-</div></div>
+          <div class="stat"><div class="label">Shear ultimate strength</div><div class="value" id="SsuVal">-</div></div>
+          <div class="stat"><div class="label">Goodman utilization</div><div class="value" id="utilVal">-</div></div>
+          <div class="stat"><div class="label">Fatigue safety factor</div><div class="value" id="nVal">-</div></div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="info">
+          <div class="subhead">Zimmerli constants</div>
+          <p id="zimmerliLine">Unpeened: Ssa = 241.0 MPa, Ssm = 379.0 MPa</p>
+          <p>Zimmerli values here are treated as the 10<sup>6</sup>-cycle fatigue reference points used for spring design.</p>
+          <p>The waveform below shows the applied spring force as a sinusoid built from the mean force and force amplitude you entered.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wide-card">
+      <div class="header-row">
+        <div>
+          <h2>Goodman diagram (shear)</h2>
+          <div class="subtitle" id="goodmanSubtitle">Design point (111.96, 55.98) MPa: usage = 0.254</div>
+        </div>
+        <div class="legend">
+          <span class="legend-line"></span>
+          <span>Goodman limit line</span>
+        </div>
+      </div>
+      <div class="chart-shell">
+        <svg id="goodmanChart" viewBox="0 0 1600 520" preserveAspectRatio="none"></svg>
+      </div>
+    </section>
+
+    <section class="wide-card">
+      <div class="header-row">
+        <div>
+          <h2>Sinusoidal cyclic loading</h2>
+          <div class="subtitle" id="forceSubtitle">Force waveform: Fm = 300.00 N, Fa = 150.00 N</div>
+        </div>
+        <div class="legend">
+          <span class="legend-line orange"></span>
+          <span>Applied force waveform</span>
+        </div>
+      </div>
+      <div class="chart-shell">
+        <svg id="forceChart" viewBox="0 0 1600 520" preserveAspectRatio="none"></svg>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DB = {
+      metric: {
+        name: "SI",
+        stress: "MPa",
+        force: "N",
+        length: "mm",
+        unpeened: { Ssa: 241.0, Ssm: 379.0 },
+        peened: { Ssa: 398.0, Ssm: 534.0 }
+      },
+      imperial: {
+        name: "English",
+        stress: "kpsi",
+        force: "lbf",
+        length: "in",
+        unpeened: { Ssa: 35.0, Ssm: 55.0 },
+        peened: { Ssa: 57.5, Ssm: 77.5 }
+      }
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function fmt(v, d=2){
+      if(!Number.isFinite(v)) return "-";
+      return Number(v).toLocaleString(undefined, {
+        minimumFractionDigits: d,
+        maximumFractionDigits: d
+      });
+    }
+
+    function updateLabels(){
+      const sys = DB[$("unitSystem").value];
+      $("labeld").textContent = `Wire diameter, d (${sys.length})`;
+      $("labelD").textContent = `Mean coil diameter, D (${sys.length})`;
+      $("labelFmin").textContent = `Minimum force, Fmin (${sys.force})`;
+      $("labelFmax").textContent = `Maximum force, Fmax (${sys.force})`;
+      $("labelSut").textContent = `Ultimate tensile strength, Sut (${sys.stress})`;
+    }
+
+    function buildWave(minVal, maxVal, cycles, points=500){
+      const Fm = (maxVal + minVal) / 2;
+      const Fa = (maxVal - minVal) / 2;
+      const total = Math.max(120, cycles * points);
+      const arr = [];
+      for(let i=0;i<=total;i++){
+        const t = i / total * cycles;
+        const y = Fm + Fa * Math.sin(2 * Math.PI * t);
+        arr.push({x:t, y});
+      }
+      return { arr, Fm, Fa };
+    }
+
+    function drawForceChart(data, yUnit, yMin, yMax, cycles){
+      const svg = $("forceChart");
+      const W = 1600, H = 520;
+      const m = {l:92, r:42, t:36, b:74};
+      const pw = W - m.l - m.r;
+      const ph = H - m.t - m.b;
+      const sx = x => m.l + (x / cycles) * pw;
+      const sy = y => m.t + (1 - (y - yMin) / (yMax - yMin)) * ph;
+
+      let grid = '';
+      const yTicks = 4;
+      const xTicks = cycles;
+      for(let i=0;i<=yTicks;i++){
+        const yv = yMin + (i / yTicks) * (yMax - yMin);
+        const y = sy(yv);
+        grid += `<line x1="${m.l}" y1="${y}" x2="${W-m.r}" y2="${y}" stroke="var(--grid)" stroke-width="1"/>`;
+        grid += `<text x="${m.l-38}" y="${y+6}" class="tick" text-anchor="end">${fmt(yv,1)}</text>`;
+      }
+      for(let i=0;i<=xTicks;i++){
+        const x = sx(i);
+        grid += `<line x1="${x}" y1="${m.t}" x2="${x}" y2="${H-m.b}" stroke="var(--grid)" stroke-width="1"/>`;
+        grid += `<text x="${x}" y="${H-20}" class="tick" text-anchor="middle">${i}</text>`;
+      }
+
+      let path = "";
+      data.forEach((p, i) => {
+        path += `${i===0 ? 'M' : 'L'} ${sx(p.x).toFixed(2)} ${sy(p.y).toFixed(2)} `;
+      });
+
+      const meanY = sy((yMax+yMin)/2);
+
+      svg.innerHTML = `
+        <text x="${m.l-78}" y="${m.t-8}" class="chart-title">Force (${yUnit})</text>
+        ${grid}
+        <rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" rx="0" fill="transparent" stroke="rgba(0,0,0,.04)"/>
+        <line x1="${m.l}" y1="${meanY}" x2="${W-m.r}" y2="${meanY}" stroke="#98aaa7" stroke-width="3"/>
+        <path d="${path}" fill="none" stroke="var(--orange-2)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="${W-m.r-2}" y="${H-m.b+32}" class="axis-label" text-anchor="end">Time</text>
+      `;
+    }
+
+    function drawGoodman(tauM, tauA, Sse, Ssu, unit){
+      const svg = $("goodmanChart");
+      const W = 1600, H = 520;
+      const m = {l:92, r:42, t:28, b:82};
+      const pw = W - m.l - m.r;
+      const ph = H - m.t - m.b;
+      const xMax = Ssu;
+      const yMax = Sse;
+
+      const sx = x => m.l + (x / xMax) * pw;
+      const sy = y => m.t + (1 - (y / yMax)) * ph;
+
+      let grid = '';
+      const xTicks = 5;
+      const yTicks = 5;
+      for(let i=0;i<=xTicks;i++){
+        const xv = xMax * i / xTicks;
+        const x = sx(xv);
+        grid += `<line x1="${x}" y1="${m.t}" x2="${x}" y2="${H-m.b}" stroke="var(--grid)" stroke-width="1"/>`;
+        grid += `<text x="${x}" y="${H-28}" class="tick" text-anchor="middle">${fmt(xv,1)}</text>`;
+      }
+      for(let i=0;i<=yTicks;i++){
+        const yv = yMax * i / yTicks;
+        const y = sy(yv);
+        grid += `<line x1="${m.l}" y1="${y}" x2="${W-m.r}" y2="${y}" stroke="var(--grid)" stroke-width="1"/>`;
+        grid += `<text x="${m.l-38}" y="${y+6}" class="tick" text-anchor="end">${fmt(yv,1)}</text>`;
+      }
+
+      const goodmanPath = `M ${sx(0)} ${sy(Sse)} L ${sx(Ssu)} ${sy(0)}`;
+      const safePoly = `${sx(0)},${sy(0)} ${sx(0)},${sy(Sse)} ${sx(Ssu)},${sy(0)}`;
+      const dpX = sx(tauM);
+      const dpY = sy(tauA);
+
+      svg.innerHTML = `
+        <polygon points="${safePoly}" fill="var(--safe)"></polygon>
+        ${grid}
+        <rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="transparent" stroke="rgba(0,0,0,.04)"/>
+        <path d="${goodmanPath}" fill="none" stroke="var(--line)" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="${dpX}" cy="${dpY}" r="10" fill="#b55b1e" stroke="rgba(0,0,0,.14)" stroke-width="2"/>
+        <text x="${dpX+14}" y="${dpY-14}" class="axis-label">Design point</text>
+        <text x="${sx(0)+6}" y="${sy(Sse)-10}" class="tick">Sse=${fmt(Sse,1)}</text>
+        <text x="${sx(Ssu)-8}" y="${sy(0)-12}" class="tick" text-anchor="end">Ssu=${fmt(Ssu,1)}</text>
+        <text x="${W/2}" y="${H-6}" class="axis-label" text-anchor="middle">Mean shear stress, tau_m (${unit})</text>
+        <text x="24" y="${H/2}" class="axis-label" text-anchor="middle" transform="rotate(-90 24 ${H/2})">Alternating shear stress, tau_a (${unit})</text>
+      `;
+    }
+
+    function calculate(){
+      updateLabels();
+      const sys = DB[$("unitSystem").value];
+      const cond = sys[$("surface").value];
+
+      const d = parseFloat($("d").value);
+      const D = parseFloat($("D").value);
+      const Fmin = parseFloat($("Fmin").value);
+      const Fmax = parseFloat($("Fmax").value);
+      const Sut = parseFloat($("Sut").value);
+      const cycles = Math.max(1, parseInt($("cycles").value || "1", 10));
+
+      $("errorText").textContent = "";
+      $("statusText").textContent = "Calculation completed.";
+
+      const valid = [d,D,Fmin,Fmax,Sut].every(v => Number.isFinite(v) && v > 0) && Fmax >= Fmin && D > d;
+      if(!valid){
+        $("errorText").textContent = "Please enter positive values, make sure Fmax ≥ Fmin, and keep D greater than d.";
+        $("statusText").textContent = "Please correct the inputs.";
+        return;
+      }
+
+      const C = D / d;
+      const KB = (4 * C + 2) / (4 * C - 3);
+      if(!Number.isFinite(KB) || KB <= 0){
+        $("errorText").textContent = "Invalid spring index. Please check D and d.";
+        return;
+      }
+
+      const Fm = (Fmax + Fmin) / 2;
+      const Fa = (Fmax - Fmin) / 2;
+
+      const tauM = KB * 8 * Fm * D / (Math.PI * Math.pow(d,3));
+      const tauA = KB * 8 * Fa * D / (Math.PI * Math.pow(d,3));
+      const Ssu = 0.67 * Sut;
+      const denom = 1 - cond.Ssm / Ssu;
+
+      if(denom <= 0){
+        $("errorText").textContent = "Sse is undefined because Ssm / Ssu is greater than or equal to 1. Increase Sut or change the condition.";
+        $("statusText").textContent = "Please correct the inputs.";
+        return;
+      }
+
+      const Sse = cond.Ssa / denom;
+      const utilization = tauA / Sse + tauM / Ssu;
+      const n = 1 / utilization;
+
+      $("springIndex").textContent = fmt(C,2);
+      $("bergFactor").textContent = fmt(KB,3);
+      $("SseVal").textContent = `${fmt(Sse,2)} ${sys.stress}`;
+      $("tauMVal").textContent = `${fmt(tauM,2)} ${sys.stress}`;
+      $("tauAVal").textContent = `${fmt(tauA,2)} ${sys.stress}`;
+      $("SsuVal").textContent = `${fmt(Ssu,2)} ${sys.stress}`;
+      $("utilVal").textContent = fmt(utilization,3);
+      $("nVal").textContent = fmt(n,2);
+
+      $("zimmerliLine").innerHTML = `${$("surface").value === "peened" ? "Shot peened" : "Unpeened"}: Ssa = ${fmt(cond.Ssa,1)} ${sys.stress}, Ssm = ${fmt(cond.Ssm,1)} ${sys.stress}`;
+      $("goodmanSubtitle").textContent = `Design point (${fmt(tauM,2)}, ${fmt(tauA,2)}) ${sys.stress}: usage = ${fmt(utilization,3)}`;
+      $("forceSubtitle").textContent = `Force waveform: Fm = ${fmt(Fm,2)} ${sys.force}, Fa = ${fmt(Fa,2)} ${sys.force}`;
+
+      drawGoodman(tauM, tauA, Sse, Ssu, sys.stress);
+
+      const wave = buildWave(Fmin, Fmax, cycles, 260);
+      const yPad = (Fmax - Fmin) * 0.4 || Fmax * 0.2 || 1;
+      drawForceChart(wave.arr, sys.force, Fmin - yPad, Fmax + yPad, cycles);
+    }
+
+    $("calculateBtn").addEventListener("click", calculate);
+    ["unitSystem","surface","d","D","Fmin","Fmax","Sut","cycles"].forEach(id => {
+      $(id).addEventListener("change", calculate);
+    });
+
+    calculate();
+  </script>
+</body>
+</html>
